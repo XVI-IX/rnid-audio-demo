@@ -3,10 +3,11 @@
 
 import {
   answerEarPartQuestionInstant,
+  buildDeepDivePhysiologySummary,
   generateEarPartAiResponse,
   getInstantEarPartExplanation,
   getPartStarterQuestions,
-} from './ear-anatomy-ai.mjs?v=2c5c7e7b59';
+} from './ear-anatomy-ai.mjs?v=462fa256eb';
 import {
   ANATOMY_PARTS,
   ANATOMY_PART_BY_ID,
@@ -15,10 +16,10 @@ import {
   buildSpatialLabFloor,
   createStudioEnvironmentTexture,
   normalisePartId,
-} from './ear-anatomy-geometry.mjs?v=2c5c7e7b59';
-import { getEffectTheme } from './output-calibration.mjs?v=2c5c7e7b59';
-import { getTheme, onThemeChange } from './theme.mjs?v=2c5c7e7b59';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=2c5c7e7b59';
+} from './ear-anatomy-geometry.mjs?v=462fa256eb';
+import { getEffectTheme } from './output-calibration.mjs?v=462fa256eb';
+import { getTheme, onThemeChange } from './theme.mjs?v=462fa256eb';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=462fa256eb';
 
 export const ANATOMY_IMPACT_GUIDES = Object.freeze({
   original: {
@@ -867,6 +868,7 @@ export function connectEar3DStage({
       break;
     }
     scrollAiContainerTo(uBub);
+    return { uBub, bBub };
   }
 
   const isMobileViewport = () => Boolean(
@@ -905,92 +907,74 @@ export function connectEar3DStage({
       chip.className = 'ear-note-chip';
       chip.textContent = q;
       chip.addEventListener('click', () => {
-        void askAiAboutCurrentPart(q, false);
+        void askAiAboutCurrentPart(q, true);
       });
       aiStartersEl.append(chip);
     }
   }
 
-  async function askAiAboutCurrentPart(userQuestion = '', forceModel = false) {
+  async function askAiAboutCurrentPart(userQuestion = '', forceModel = true) {
     activeAiAbort?.abort();
     const controller = new AbortController();
     activeAiAbort = controller;
 
+    const trimmedQ = String(userQuestion || '').trim();
     const normEffect = normaliseAnatomyEffectKey(state.effectKey);
     const partMeta = ANATOMY_PART_BY_ID[normalisePartId(state.focusPart)];
     const llmClient = getWebLlmClient?.();
     ensureLlmSubscription();
-    // Use local WebLLM only when a model is already loaded in memory; otherwise respond immediately
-    // with our verified physiological Q&A and Deep-Dive engine (with zero 900 MB download hang!).
-    const allowLocalModel = Boolean(!isMobileViewport() && llmClient?.isSupported?.() && llmClient?.getLoadedModel?.());
 
-    if (userQuestion && !allowLocalModel) {
-      const instantAnswer = answerEarPartQuestionInstant({
-        partId: state.focusPart,
-        effectKey: normEffect,
-        tinnitus: state.tinnitus,
-        question: userQuestion,
-      });
-      appendAnatomyChatTurn(userQuestion, instantAnswer);
-      return;
-    }
+    const displayPrompt = trimmedQ || `AI Deep-dive: ${partMeta.title}`;
+    const instantReply = trimmedQ
+      ? answerEarPartQuestionInstant({
+          partId: state.focusPart,
+          effectKey: normEffect,
+          tinnitus: state.tinnitus,
+          question: trimmedQ,
+        })
+      : buildDeepDivePhysiologySummary(state.focusPart, normEffect, state.tinnitus);
 
+    // Immediately render the question + verified physiological deep-dive/answer in the chat thread
+    // so the user gets an instant response without waiting on model downloads.
     if (aiLiveReplyEl) {
-      aiLiveReplyEl.hidden = false;
-      aiLiveReplyEl.dataset.streaming = 'true';
-      aiLiveReplyEl.textContent = allowLocalModel
-        ? `Examining ${partMeta.title.toLowerCase()}…`
-        : `Analysing ${partMeta.title.toLowerCase()}…`;
+      aiLiveReplyEl.hidden = true;
+      delete aiLiveReplyEl.dataset.streaming;
+    }
+    const turnEls = appendAnatomyChatTurn(displayPrompt, instantReply);
+    const targetBotBubble = turnEls?.bBub || aiLiveReplyEl;
+
+    const allowLocalModel = Boolean(!isMobileViewport() && llmClient?.isSupported?.() && (forceModel || llmClient?.getLoadedModel?.()));
+    if (!allowLocalModel) {
+      return;
     }
 
     try {
       const res = await generateEarPartAiResponse({
-        llmClient: allowLocalModel ? llmClient : null,
+        llmClient,
         partId: state.focusPart,
         effectKey: normEffect,
         tinnitus: state.tinnitus,
-        userQuestion,
-        useModel: forceModel || allowLocalModel,
+        userQuestion: trimmedQ,
+        useModel: true,
         signal: controller.signal,
         onToken: (partial) => {
-          if (activeAiAbort !== controller || !aiLiveReplyEl) return;
-          aiLiveReplyEl.hidden = false;
-          aiLiveReplyEl.textContent = partial;
+          if (activeAiAbort !== controller || !targetBotBubble) return;
+          if (partial && partial.trim().length > 20) {
+            targetBotBubble.textContent = partial;
+          }
         },
       });
       if (activeAiAbort !== controller || res?.aborted) return;
-      if (aiLiveReplyEl) {
-        delete aiLiveReplyEl.dataset.streaming;
-        if (userQuestion) {
-          aiLiveReplyEl.hidden = true;
-          appendAnatomyChatTurn(userQuestion, res.text);
-        } else {
-          aiLiveReplyEl.hidden = false;
-          aiLiveReplyEl.textContent = res.text;
-          scrollAiContainerTo(aiLiveReplyEl);
-        }
+      if (targetBotBubble && res?.text) {
+        targetBotBubble.textContent = res.text;
       }
     } catch {
-      if (activeAiAbort === controller && aiLiveReplyEl) {
-        delete aiLiveReplyEl.dataset.streaming;
-        const fallback = answerEarPartQuestionInstant({
-          partId: state.focusPart,
-          effectKey: normEffect,
-          tinnitus: state.tinnitus,
-          question: userQuestion,
-        });
-        if (userQuestion) {
-          aiLiveReplyEl.hidden = true;
-          appendAnatomyChatTurn(userQuestion, fallback);
-        } else {
-          aiLiveReplyEl.hidden = false;
-          aiLiveReplyEl.textContent = fallback;
-        }
+      if (targetBotBubble) {
+        targetBotBubble.textContent = instantReply;
       }
     } finally {
       if (activeAiAbort === controller) {
         activeAiAbort = null;
-        if (aiLiveReplyEl) delete aiLiveReplyEl.dataset.streaming;
       }
     }
   }
@@ -1250,13 +1234,9 @@ export function connectEar3DStage({
 
   function submitEarQuestion() {
     const q = aiQuestionInput?.value?.trim() || '';
-    if (!q) {
-      aiQuestionInput?.focus();
-      return;
-    }
-    aiQuestionInput.value = '';
+    if (aiQuestionInput) aiQuestionInput.value = '';
     state.inspectorCollapsed = false;
-    void askAiAboutCurrentPart(q, false);
+    void askAiAboutCurrentPart(q, true);
   }
   aiAskBtn?.addEventListener('click', submitEarQuestion);
   aiQuestionInput?.addEventListener('keydown', (ev) => {
@@ -1264,10 +1244,6 @@ export function connectEar3DStage({
       ev.preventDefault();
       submitEarQuestion();
     }
-  });
-  aiDeepDiveBtn?.addEventListener('click', () => {
-    state.inspectorCollapsed = false;
-    void askAiAboutCurrentPart('', true);
   });
 
   syncHud();

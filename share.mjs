@@ -1,4 +1,4 @@
-import { CUE_SAMPLE_RATE } from './cue.mjs?v=2c5c7e7b59';
+import { CUE_SAMPLE_RATE } from './cue.mjs?v=462fa256eb';
 
 const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const validViews = new Set(['reference', 'simulated']);

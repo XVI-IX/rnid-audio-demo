@@ -10,8 +10,8 @@ import {
   buildSafeMedicalResponse,
   cleanExplanationText,
   isMedicalAdviceQuery,
-} from './audio-explainer.mjs?v=2c5c7e7b59';
-import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=2c5c7e7b59';
+} from './audio-explainer.mjs?v=462fa256eb';
+import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=462fa256eb';
 
 const TECHNICAL_JARGON_REGEX = /\b(?:\d+(?:\.\d+)?\s*(?:k?Hz|hertz|dB|decibels?)|kHz|decibels?|hertz|filterbank|dBFS)\b/i;
 
@@ -558,10 +558,7 @@ export async function generateEarPartAiResponse({
         ? buildDeepDivePhysiologySummary(partId, effectKey, tinnitus)
         : getInstantEarPartExplanation(partId, effectKey, tinnitus).fullMessage);
 
-  // Only route through the heavy WebLLM worker when a model is already loaded in memory
-  // (or in unit tests that pass a custom llmClient with getLoadedModel()), so clicking
-  // Ask, starter chips, or AI Deep-dive never hangs waiting for a 900 MB network download!
-  const modelReady = Boolean(llmClient && llmClient.isSupported?.() && llmClient.getLoadedModel?.());
+  const modelReady = Boolean(llmClient && llmClient.isSupported?.() && (useModel || llmClient.getLoadedModel?.()));
   if (!modelReady) {
     onToken?.(instantFallback);
     return { text: instantFallback, source: 'instant_physiology' };
