@@ -1,18 +1,19 @@
-import { connectAudioExplainer } from './audio-explainer.mjs?v=5a89f9911b';
-import { CAMPAIGN_ASPECTS, recordCampaignAudioVideo, resolveCampaignTimeline } from './campaign-video.mjs?v=5a89f9911b';
-import { CUE_SAMPLE_RATE, cueSample, cueSeconds } from './cue.mjs?v=5a89f9911b';
-import { connectEarLevels, connectStereoEarOutput, unityEarGains } from './ear-levels.mjs?v=5a89f9911b';
-import { encodeWav, loadFilterIndex, renderPreview } from './filter-preview.mjs?v=5a89f9911b';
-import { attachSectionDrag, computePeaks } from './marker-scrubber.mjs?v=5a89f9911b';
-import { createDefaultStorySegments, mixMultiSectionBuffer, normaliseMultiSegments } from './multi-section.mjs?v=5a89f9911b';
-import { createCalibrationStage, getEffectTheme, getTinnitusCalibrationLinearBoost, onCalibrationChange } from './output-calibration.mjs?v=5a89f9911b';
-import { connectVolumeGuardrail } from './safe-listening.mjs?v=5a89f9911b';
-import { displayProfileName } from './studio-filters.mjs?v=5a89f9911b';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=5a89f9911b';
-import { mixSection, normaliseSection, scheduleSection, sectionLabel } from './upload-section.mjs?v=5a89f9911b';
-import { activeRmsDb, attenuatedMixScale, audibleTinnitusGain, mixScale, mixTinnitus, tinnitusLoop } from './upload-tinnitus.mjs?v=5a89f9911b';
-import { recordVideo, recordingFormat } from './video-export.mjs?v=5a89f9911b';
-import { connectVideoPreview, isVideoFile } from './video-preview.mjs?v=5a89f9911b';
+import { connectAudioExplainer } from './audio-explainer.mjs?v=fcb7af7102';
+import { CAMPAIGN_ASPECTS, recordCampaignAudioVideo, resolveCampaignTimeline } from './campaign-video.mjs?v=fcb7af7102';
+import { evaluateUploadCopyrightPolicy } from './copyright-fingerprint.mjs?v=fcb7af7102';
+import { CUE_SAMPLE_RATE, cueSample, cueSeconds } from './cue.mjs?v=fcb7af7102';
+import { connectEarLevels, connectStereoEarOutput, unityEarGains } from './ear-levels.mjs?v=fcb7af7102';
+import { encodeWav, loadFilterIndex, renderPreview } from './filter-preview.mjs?v=fcb7af7102';
+import { attachSectionDrag, computePeaks } from './marker-scrubber.mjs?v=fcb7af7102';
+import { createDefaultStorySegments, mixMultiSectionBuffer, normaliseMultiSegments } from './multi-section.mjs?v=fcb7af7102';
+import { createCalibrationStage, getEffectTheme, getTinnitusCalibrationLinearBoost, onCalibrationChange } from './output-calibration.mjs?v=fcb7af7102';
+import { connectVolumeGuardrail } from './safe-listening.mjs?v=fcb7af7102';
+import { displayProfileName } from './studio-filters.mjs?v=fcb7af7102';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=fcb7af7102';
+import { mixSection, normaliseSection, scheduleSection, sectionLabel } from './upload-section.mjs?v=fcb7af7102';
+import { activeRmsDb, attenuatedMixScale, audibleTinnitusGain, mixScale, mixTinnitus, tinnitusLoop } from './upload-tinnitus.mjs?v=fcb7af7102';
+import { recordVideo, recordingFormat } from './video-export.mjs?v=fcb7af7102';
+import { connectVideoPreview, isVideoFile } from './video-preview.mjs?v=fcb7af7102';
 
 export { isVideoFile };
 
@@ -67,6 +68,10 @@ export function connectUploadPreview(audio, marker, {
   const campaignRow = document.querySelector('#upload-campaign-row');
   const campaignAspect = document.querySelector('#upload-campaign-aspect');
   const downloadCampaign = document.querySelector('#upload-download-campaign');
+  const copyrightGuardEl = document.querySelector('#upload-copyright-guard');
+  const copyrightBadgeEl = document.querySelector('#upload-copyright-badge');
+  const copyrightHashEl = document.querySelector('#upload-copyright-hash');
+  const copyrightMsgEl = document.querySelector('#upload-copyright-msg');
   const player = document.querySelector('#upload-player');
   const playButton = document.querySelector('#upload-play');
   const backButton = document.querySelector('#upload-back');
@@ -127,6 +132,21 @@ export function connectUploadPreview(audio, marker, {
   let effectSection;
   let multiSegments = [];
   let explainerRequestId = 0;
+  let copyrightPolicy = null;
+
+  function syncCopyrightBanner() {
+    if (!copyrightGuardEl) return;
+    if (!decoded || !copyrightPolicy) {
+      copyrightGuardEl.hidden = true;
+      delete copyrightGuardEl.dataset.copyrightStatus;
+      return;
+    }
+    copyrightGuardEl.hidden = false;
+    copyrightGuardEl.dataset.copyrightStatus = copyrightPolicy.status;
+    if (copyrightBadgeEl) copyrightBadgeEl.textContent = copyrightPolicy.badgeText;
+    if (copyrightHashEl) copyrightHashEl.textContent = `FP: ${copyrightPolicy.shortId}`;
+    if (copyrightMsgEl) copyrightMsgEl.textContent = copyrightPolicy.message;
+  }
 
   const readEarGains = connectEarLevels(earPanel, (gains) => {
     if (run?.earOutput) {
@@ -338,11 +358,12 @@ export function connectUploadPreview(audio, marker, {
 
   function setListenState(busy = false) {
     const locked = busy || Boolean(recording) || !decoded;
+    const exportBlocked = locked || Boolean(copyrightPolicy && !copyrightPolicy.allowDownload);
     for (const button of listenButtons) {
       button.disabled = locked;
       button.setAttribute('aria-pressed', String(run?.version === button.dataset.uploadListen));
     }
-    downloadPreview.disabled = locked;
+    downloadPreview.disabled = exportBlocked;
     if (playButton) {
       playButton.disabled = Boolean(recording) || !decoded;
       playButton.textContent = run || pendingPlayback ? 'Pause' : 'Play';
@@ -351,17 +372,18 @@ export function connectUploadPreview(audio, marker, {
     if (forwardButton) forwardButton.disabled = Boolean(recording) || !decoded;
     if (downloadVideo) {
       downloadVideo.hidden = !selectedVideo || !recordingFormat();
-      downloadVideo.disabled = locked;
+      downloadVideo.disabled = exportBlocked;
     }
     if (campaignRow) {
       campaignRow.hidden = selectedVideo || !recordingFormat();
     }
     if (downloadCampaign) {
-      downloadCampaign.disabled = locked;
+      downloadCampaign.disabled = exportBlocked;
     }
     if (sectionControls) sectionControls.disabled = Boolean(recording) || !decoded;
     if (earPanel) earPanel.inert = Boolean(recording);
     if (fullscreenButton) fullscreenButton.hidden = !selectedVideo || !canFullscreen;
+    syncCopyrightBanner();
     uploadVolumeGuardrail.sync();
   }
 
@@ -1016,6 +1038,10 @@ export function connectUploadPreview(audio, marker, {
   recordingCancel?.addEventListener('click', () => recording?.abort());
   downloadVideo?.addEventListener('click', async () => {
     if (recording) return;
+    if (copyrightPolicy && !copyrightPolicy.allowDownload) {
+      status.textContent = copyrightPolicy.message;
+      return;
+    }
     stopListening();
     const requestedFile = selection;
     const requestedProfile = profile?.value ?? '';
@@ -1074,6 +1100,10 @@ export function connectUploadPreview(audio, marker, {
   });
   downloadCampaign?.addEventListener('click', async () => {
     if (recording || selectedVideo) return;
+    if (copyrightPolicy && !copyrightPolicy.allowDownload) {
+      status.textContent = copyrightPolicy.message;
+      return;
+    }
     stopListening();
     const requestedFile = selection;
     const requestedProfile = profile?.value ?? '';
@@ -1169,6 +1199,10 @@ export function connectUploadPreview(audio, marker, {
     }
   });
   downloadPreview.addEventListener('click', async () => {
+    if (copyrightPolicy && !copyrightPolicy.allowDownload) {
+      status.textContent = copyrightPolicy.message;
+      return;
+    }
     const requestedFile = selection;
     const requestedProfile = profile.value;
     setListenState(true);
@@ -1233,6 +1267,7 @@ export function connectUploadPreview(audio, marker, {
     decoded = undefined;
     stereoOriginal = undefined;
     referenceDb = undefined;
+    copyrightPolicy = null;
     simulated.clear();
     scales.clear();
     peaks = [];
@@ -1241,7 +1276,7 @@ export function connectUploadPreview(audio, marker, {
     range.max = '0';
     range.disabled = true;
     useMarker.disabled = true;
-    onMediaChange?.({ file: undefined, fileName: 'clip', duration: 0, isVideo: selectedVideo, decoded: false });
+    onMediaChange?.({ file: undefined, fileName: 'clip', duration: 0, isVideo: selectedVideo, decoded: false, allowDownload: false, copyrightPolicy: null });
     explainer?.reset();
     setListenState();
     section.hidden = !file;
@@ -1272,6 +1307,15 @@ export function connectUploadPreview(audio, marker, {
       }
       const bytes = await file.arrayBuffer();
       if (request.signal.aborted) return;
+      // Preserve head (256 KB) and tail (64 KB) container metadata bytes before decodeAudioData detaches `bytes`
+      const fullView = new Uint8Array(bytes);
+      const headLen = Math.min(fullView.length, 262144);
+      const tailLen = fullView.length > headLen ? Math.min(fullView.length - headLen, 65536) : 0;
+      const containerBytes = new Uint8Array(headLen + tailLen);
+      containerBytes.set(fullView.subarray(0, headLen), 0);
+      if (tailLen > 0) {
+        containerBytes.set(fullView.subarray(fullView.length - tailLen), headLen);
+      }
       const analysis = new OfflineContext(1, 1, CUE_SAMPLE_RATE);
       const buffer = await analysis.decodeAudioData(bytes).catch((error) => {
         if (selectedVideo) throw new Error('This video has no supported audio track. Choose a video with audio.');
@@ -1287,14 +1331,28 @@ export function connectUploadPreview(audio, marker, {
       }
       duration = previewDuration;
       decoded = buffer;
-      referenceDb = activeRmsDb(previewBuffer(buffer));
-      peaks = computePeaks(previewBuffer(buffer));
+      const trimmedPreview = previewBuffer(buffer);
+      referenceDb = activeRmsDb(trimmedPreview);
+      peaks = computePeaks(trimmedPreview);
+      copyrightPolicy = evaluateUploadCopyrightPolicy({
+        rawBytes: containerBytes,
+        fileName: file.name,
+        audioBuffer: trimmedPreview,
+      });
       range.max = String(duration);
       if (sectionStart) sectionStart.max = String(duration);
       if (sectionEnd) sectionEnd.max = String(duration);
       range.disabled = false;
-      useMarker.disabled = selectedVideo;
-      onMediaChange?.({ file, fileName, duration, isVideo: selectedVideo, decoded: true });
+      useMarker.disabled = selectedVideo || !copyrightPolicy.allowDownload;
+      onMediaChange?.({
+        file,
+        fileName,
+        duration,
+        isVideo: selectedVideo,
+        decoded: true,
+        allowDownload: copyrightPolicy.allowDownload,
+        copyrightPolicy,
+      });
       setListenState();
       if (selectedVideo) videoPreview.show();
       status.textContent = !selectedVideo && duration > msbgSeconds

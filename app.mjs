@@ -1,37 +1,37 @@
-import { getSharedWebLlmClient } from './audio-explainer.mjs?v=5a89f9911b';
-import { connectAudiologistSandbox } from './audiologist-sandbox.mjs?v=5a89f9911b';
-import { assembleComparisonZip } from './bundle.mjs?v=5a89f9911b';
-import { connectConcertStage } from './concert-stage.mjs?v=5a89f9911b';
-import { CUE_STEP_SAMPLES, cueManifest, cueSample, cueSeconds } from './cue.mjs?v=5a89f9911b';
-import { connectEar3DStage } from './ear-3d-stage.mjs?v=5a89f9911b';
-import { connectEarLevels, connectStereoEarOutput } from './ear-levels.mjs?v=5a89f9911b';
-import { connectFreqBandSim } from './freq-band-sim.mjs?v=5a89f9911b';
-import { connectHomeHearingGuide, connectStudioHearingGuide } from './hearing-guide.mjs?v=5a89f9911b';
-import { connectHomeVideo } from './home-video.mjs?v=5a89f9911b';
-import { connectHomeVideoEffects } from './home-video-effects.mjs?v=5a89f9911b';
-import { connectListeningPreviews } from './listening-previews.mjs?v=5a89f9911b';
-import { connectLiveMic } from './live-mic.mjs?v=5a89f9911b';
-import { attachMarkerDrag } from './marker-scrubber.mjs?v=5a89f9911b';
-import { MSBG_MAX_SECONDS, canRenderOnDevice, createMsbgClient } from './msbg-browser.mjs?v=5a89f9911b';
-import { connectNIHLExamples } from './nihl-examples.mjs?v=5a89f9911b';
+import { getSharedWebLlmClient } from './audio-explainer.mjs?v=fcb7af7102';
+import { connectAudiologistSandbox } from './audiologist-sandbox.mjs?v=fcb7af7102';
+import { assembleComparisonZip } from './bundle.mjs?v=fcb7af7102';
+import { connectConcertStage } from './concert-stage.mjs?v=fcb7af7102';
+import { CUE_STEP_SAMPLES, cueManifest, cueSample, cueSeconds } from './cue.mjs?v=fcb7af7102';
+import { connectEar3DStage } from './ear-3d-stage.mjs?v=fcb7af7102';
+import { connectEarLevels, connectStereoEarOutput } from './ear-levels.mjs?v=fcb7af7102';
+import { connectFreqBandSim } from './freq-band-sim.mjs?v=fcb7af7102';
+import { connectHomeHearingGuide, connectStudioHearingGuide } from './hearing-guide.mjs?v=fcb7af7102';
+import { connectHomeVideo } from './home-video.mjs?v=fcb7af7102';
+import { connectHomeVideoEffects } from './home-video-effects.mjs?v=fcb7af7102';
+import { connectListeningPreviews } from './listening-previews.mjs?v=fcb7af7102';
+import { connectLiveMic } from './live-mic.mjs?v=fcb7af7102';
+import { attachMarkerDrag } from './marker-scrubber.mjs?v=fcb7af7102';
+import { MSBG_MAX_SECONDS, canRenderOnDevice, createMsbgClient } from './msbg-browser.mjs?v=fcb7af7102';
+import { connectNIHLExamples } from './nihl-examples.mjs?v=fcb7af7102';
 import {
   connectCalibrationControls,
   createCalibrationStage,
   getTinnitusCalibrationLinearBoost,
   onCalibrationChange,
-} from './output-calibration.mjs?v=5a89f9911b';
-import { connectVolumeGuardrail } from './safe-listening.mjs?v=5a89f9911b';
-import { connectListeningShare, readListeningLink } from './share.mjs?v=5a89f9911b';
-import { connectSpectrogram } from './spectrogram.mjs?v=5a89f9911b';
-import { connectStoryJourney } from './story-journey.mjs?v=5a89f9911b';
-import { connectStudioExplainer } from './studio-explainer.mjs?v=5a89f9911b';
-import { connectStudioFilterResponse } from './studio-filter-response.mjs?v=5a89f9911b';
-import { displayProfileName, updateStudioFilter } from './studio-filters.mjs?v=5a89f9911b';
-import { connectThemeToggle, onThemeChange } from './theme.mjs?v=5a89f9911b';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=5a89f9911b';
-import { connectUploadPreview, isVideoFile } from './upload-preview.mjs?v=5a89f9911b';
-import { activeRmsDb, audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=5a89f9911b';
-import { connectViewNavigation } from './views.mjs?v=5a89f9911b';
+} from './output-calibration.mjs?v=fcb7af7102';
+import { connectVolumeGuardrail } from './safe-listening.mjs?v=fcb7af7102';
+import { connectListeningShare, readListeningLink } from './share.mjs?v=fcb7af7102';
+import { connectSpectrogram } from './spectrogram.mjs?v=fcb7af7102';
+import { connectStoryJourney } from './story-journey.mjs?v=fcb7af7102';
+import { connectStudioExplainer } from './studio-explainer.mjs?v=fcb7af7102';
+import { connectStudioFilterResponse } from './studio-filter-response.mjs?v=fcb7af7102';
+import { displayProfileName, updateStudioFilter } from './studio-filters.mjs?v=fcb7af7102';
+import { connectThemeToggle, onThemeChange } from './theme.mjs?v=fcb7af7102';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=fcb7af7102';
+import { connectUploadPreview, isVideoFile } from './upload-preview.mjs?v=fcb7af7102';
+import { activeRmsDb, audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=fcb7af7102';
+import { connectViewNavigation } from './views.mjs?v=fcb7af7102';
 
 const demo = new URL('./demo/', import.meta.url);
 const collection = new URL('music/collection.json', demo);
@@ -1449,24 +1449,32 @@ const msbgClient = createMsbgClient();
 let renderDownload;
 let serverRenderAvailable = false;
 let renderingBusy = false;
-let uploadedMedia = { file: undefined, fileName: 'clip', duration: 0, isVideo: false, decoded: false };
+let uploadedMedia = { file: undefined, fileName: 'clip', duration: 0, isVideo: false, decoded: false, allowDownload: true, copyrightPolicy: null };
 
 function mediaType(response) {
   return response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
 }
 
 function syncRenderControls() {
-  const onDeviceReady = canRenderOnDevice({
+  const allowDownload = uploadedMedia.allowDownload !== false;
+  const onDeviceReady = allowDownload && canRenderOnDevice({
     hasAudio: uploadedMedia.decoded,
     isVideo: uploadedMedia.isVideo,
     durationSeconds: uploadedMedia.duration,
     profileId: profile.value,
   });
-  controls.disabled = renderingBusy || !(uploadedMedia.decoded || serverRenderAvailable);
+  controls.disabled = renderingBusy || !allowDownload || !(uploadedMedia.decoded || serverRenderAvailable);
   if (renderDeviceButton) renderDeviceButton.disabled = renderingBusy || !onDeviceReady;
   if (renderSubmitButton) {
     renderSubmitButton.hidden = !serverRenderAvailable;
-    renderSubmitButton.disabled = renderingBusy || !serverRenderAvailable;
+    renderSubmitButton.disabled = renderingBusy || !allowDownload || !serverRenderAvailable;
+  }
+  if (uploadedMedia.decoded && !allowDownload) {
+    result.hidden = true;
+    showStatus(
+      renderStatus,
+      `Listen-only mode (fingerprint ${uploadedMedia.copyrightPolicy?.shortId || 'detected'}): full MSBG ZIP download is disabled for copyrighted music. Use the Audition Deck above to listen in your browser.`,
+    );
   }
   if (uploadedMedia.decoded && !uploadedMedia.isVideo) {
     manualMarker.max = String(Math.min(MSBG_MAX_SECONDS, Math.ceil(uploadedMedia.duration * 100) / 100));
@@ -1610,6 +1618,10 @@ connectViewNavigation((next, previous) => {
 });
 
 renderDeviceButton?.addEventListener('click', async () => {
+  if (uploadedMedia.allowDownload === false) {
+    showStatus(renderStatus, uploadedMedia.copyrightPolicy?.message || 'Listen-only mode: downloading is disabled for copyrighted music.', true);
+    return;
+  }
   const file = uploadedMedia.file ?? audio.files[0];
   if (!file || uploadedMedia.isVideo || isVideoFile(file)) {
     showStatus(renderStatus, 'Choose an audio file (up to 10 minutes) to render on this device.', true);
@@ -1686,7 +1698,7 @@ renderDeviceButton?.addEventListener('click', async () => {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (controls.disabled || !serverRenderAvailable) return;
+  if (controls.disabled || !serverRenderAvailable || uploadedMedia.allowDownload === false) return;
   const file = audio.files[0];
   if (isVideoFile(file)) {
     showStatus(renderStatus, 'Choose an audio file to use the full renderer.', true);

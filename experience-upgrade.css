@@ -4249,3 +4249,46 @@ body {
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   COPYRIGHT ACOUSTIC FINGERPRINT & LISTEN-ONLY DOWNLOAD LOCK BANNER
+   ========================================================================== */
+.copyright-fingerprint-banner {
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.copyright-fingerprint-banner[data-copyright-status="cleared_open_license"],
+.copyright-fingerprint-banner[data-copyright-status="personal_recording"] {
+  border-left-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.copyright-fingerprint-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.22rem;
+}
+
+.copyright-fingerprint-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="dark"] .copyright-fingerprint-code {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.copyright-fingerprint-banner p {
+  margin: 0;
+}

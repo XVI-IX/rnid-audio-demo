@@ -6,7 +6,7 @@ import {
   generateEarPartAiResponse,
   getInstantEarPartExplanation,
   getPartStarterQuestions,
-} from './ear-anatomy-ai.mjs?v=5a89f9911b';
+} from './ear-anatomy-ai.mjs?v=fcb7af7102';
 import {
   ANATOMY_PARTS,
   ANATOMY_PART_BY_ID,
@@ -15,10 +15,10 @@ import {
   buildSpatialLabFloor,
   createStudioEnvironmentTexture,
   normalisePartId,
-} from './ear-anatomy-geometry.mjs?v=5a89f9911b';
-import { getEffectTheme } from './output-calibration.mjs?v=5a89f9911b';
-import { getTheme, onThemeChange } from './theme.mjs?v=5a89f9911b';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=5a89f9911b';
+} from './ear-anatomy-geometry.mjs?v=fcb7af7102';
+import { getEffectTheme } from './output-calibration.mjs?v=fcb7af7102';
+import { getTheme, onThemeChange } from './theme.mjs?v=fcb7af7102';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=fcb7af7102';
 
 export const ANATOMY_IMPACT_GUIDES = Object.freeze({
   original: {
