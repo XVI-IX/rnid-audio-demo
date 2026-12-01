@@ -1,4 +1,4 @@
-import { getTheme, onThemeChange } from './theme.mjs?v=fcb7af7102';
+import { getTheme, onThemeChange } from './theme.mjs?v=5a89f9911b';
 
 const frequencyTicks = [125, 250, 500, 1000, 2000, 4000, 8000];
 const minimumLevel = -10;
