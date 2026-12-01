@@ -2,15 +2,15 @@ import {
   createCalibrationStage,
   getTinnitusCalibrationLinearBoost,
   onCalibrationChange,
-} from './output-calibration.mjs?v=06bba40fbe';
-import { confirmRingingPlayback, isRingingConfirmed } from './tinnitus-warning.mjs?v=06bba40fbe';
-import { audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=06bba40fbe';
+} from './output-calibration.mjs?v=5a89f9911b';
+import { confirmRingingPlayback, isRingingConfirmed } from './tinnitus-warning.mjs?v=5a89f9911b';
+import { audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=5a89f9911b';
 
 const chapters = [
   { id: 'live', start: 0, end: 4.8, choice: 'original', cue: 'Listen for the bright bells above the bass.' },
   { id: 'after', start: 0, end: 4.8, choice: 'muffled', cue: 'The same bells sound duller straight after the gig.' },
   { id: 'quiet', start: 7.25, end: 9.95, choice: 'ringing', cue: 'As the music fades, listen for the ringing or hiss.' },
-  { id: 'plugs', start: 0, end: 4.8, choice: 'filtered', cue: 'Compare how earplugs lower the music evenly while keeping it clear.' },
+  { id: 'plugs', start: 0, end: 4.8, choice: 'filtered', cue: 'Compare how cheap foam vs musicians’ earplugs change the same music.' },
 ];
 const hearingSuffix = {
   original: '',
@@ -40,7 +40,8 @@ const comparisonCues = {
   quiet: { off: 'Listen to the same fade with the tinnitus illustration turned off.' },
   plugs: {
     open: 'Listen to the music with no earplugs.',
-    filtered: 'Listen for how earplugs lower the music evenly without muffling the bells.',
+    foam: 'Listen for how cheap foam plugs muffle the bells and cymbals.',
+    filtered: 'Listen for how musicians’ earplugs lower the music evenly without muffling the bells.',
   },
 };
 const chapterOffsets = [0];

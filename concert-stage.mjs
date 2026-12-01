@@ -3,21 +3,21 @@
 // + 6 telescoping linear-phase FIR convolution kernels (exact bit-accurate sum at 0 dB!),
 // isolating true 340 Hz–7.5 kHz center vocals (body vs sibilant consonants) with smooth musical crossfades.
 
-import { buildConcert3DScene } from './concert-3d-scene.mjs?v=06bba40fbe';
+import { buildConcert3DScene } from './concert-3d-scene.mjs?v=5a89f9911b';
 import {
   createCrowdAmbienceBuffer,
   createCrowdCheeringBuffer,
   crowdPercentToGain,
-} from './crowd-ambience.mjs?v=06bba40fbe';
-import { createBandKernels } from './freq-band-audio.mjs?v=06bba40fbe';
+} from './crowd-ambience.mjs?v=5a89f9911b';
+import { createBandKernels } from './freq-band-audio.mjs?v=5a89f9911b';
 import {
   createCalibrationStage,
   getTinnitusCalibrationLinearBoost,
   onCalibrationChange,
-} from './output-calibration.mjs?v=06bba40fbe';
-import { getTheme, onThemeChange } from './theme.mjs?v=06bba40fbe';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=06bba40fbe';
-import { audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=06bba40fbe';
+} from './output-calibration.mjs?v=5a89f9911b';
+import { getTheme, onThemeChange } from './theme.mjs?v=5a89f9911b';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=5a89f9911b';
+import { audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=5a89f9911b';
 
 export const CONCERT_SONGS = Object.freeze([
   {
@@ -244,11 +244,27 @@ export const CONCERT_CONDITIONS = Object.freeze({
       cymbals: { audibility: 2, gain: 0.006, status: 'Gone completely', lost: true },
     },
   },
+  foam_plugs: {
+    id: 'foam_plugs',
+    label: 'Cheap foam plugs',
+    lostHeadline: 'Protected, but treble dumped unevenly',
+    summary: 'Cheap foam plugs block cymbals (14%) and guitar bite (24%) far more than heavy bass (82%), making live songs sound underwater — so gig-goers pull them out.',
+    vowelRetention: 52,
+    consonantRetention: 14,
+    lyricClarity: 38,
+    stems: {
+      bass: { audibility: 82, gain: 0.78, status: 'Bass leaks through', lost: false },
+      keys: { audibility: 55, gain: 0.46, status: 'Boxy & woolly', lost: false },
+      vocals: { audibility: 38, vowelGain: 0.52, consonantGain: 0.14, status: 'Underwater mix', lost: true },
+      guitar: { audibility: 24, gain: 0.14, status: 'Attack dulled', lost: true },
+      cymbals: { audibility: 14, gain: 0.06, status: 'Cymbals killed', lost: true },
+    },
+  },
   musician_plugs: {
     id: 'musician_plugs',
-    label: 'Earplugs',
+    label: 'Musicians’ −15 dB',
     lostHeadline: 'Safe −15 dB · All 5 stems stay clear',
-    summary: 'Earplugs lower volume evenly — keeping full vocal diction, guitar bite, and cymbal sparkle.',
+    summary: 'Tuned musicians’ earplugs lower all 5 stems evenly — keeping full vocal diction, guitar bite, and cymbal sparkle with zero hangover.',
     vowelRetention: 100,
     consonantRetention: 100,
     lyricClarity: 100,
@@ -264,7 +280,8 @@ export const CONCERT_CONDITIONS = Object.freeze({
 
 export function normaliseConcertCondition(rawKey = 'original') {
   const k = String(rawKey || 'original').toLowerCase();
-  if (k.includes('plug') || k.includes('musician') || k === 'filtered' || k.includes('foam')) return 'musician_plugs';
+  if (k.includes('foam')) return 'foam_plugs';
+  if (k.includes('plug') || k.includes('musician') || k === 'filtered') return 'musician_plugs';
   if (k.includes('post_gig') || k === 'muffled') return 'post_gig';
   if (k.includes('nihl_moderate') || k.includes('nihl_mild') || k.includes('high_frequency') || k.includes('severe') || k === 'stronger' || k.includes('broadband') || k.includes('age_related')) {
     return 'severe_hf';

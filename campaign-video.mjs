@@ -2,7 +2,7 @@
 // Turns any audio-only clip in "Your audio" into a ready-to-share awareness video showing live
 // frequency bars, a clear ORIGINAL HEARING -> WITH HEARING LOSS transition, and RNID protection guidance.
 
-import { recordingFormat, withWebmDuration } from './video-export.mjs?v=06bba40fbe';
+import { recordingFormat, withWebmDuration } from './video-export.mjs?v=5a89f9911b';
 
 export const CAMPAIGN_ASPECTS = Object.freeze({
   portrait: {
