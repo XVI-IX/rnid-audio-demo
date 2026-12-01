@@ -1,18 +1,18 @@
-import { connectAudioExplainer } from './audio-explainer.mjs?v=462fa256eb';
-import { CAMPAIGN_ASPECTS, recordCampaignAudioVideo, resolveCampaignTimeline } from './campaign-video.mjs?v=462fa256eb';
-import { CUE_SAMPLE_RATE, cueSample, cueSeconds } from './cue.mjs?v=462fa256eb';
-import { connectEarLevels, connectStereoEarOutput, unityEarGains } from './ear-levels.mjs?v=462fa256eb';
-import { encodeWav, loadFilterIndex, renderPreview } from './filter-preview.mjs?v=462fa256eb';
-import { attachSectionDrag, computePeaks } from './marker-scrubber.mjs?v=462fa256eb';
-import { createDefaultStorySegments, mixMultiSectionBuffer, normaliseMultiSegments } from './multi-section.mjs?v=462fa256eb';
-import { createCalibrationStage, getEffectTheme, getTinnitusCalibrationLinearBoost, onCalibrationChange } from './output-calibration.mjs?v=462fa256eb';
-import { connectVolumeGuardrail } from './safe-listening.mjs?v=462fa256eb';
-import { displayProfileName } from './studio-filters.mjs?v=462fa256eb';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=462fa256eb';
-import { mixSection, normaliseSection, scheduleSection, sectionLabel } from './upload-section.mjs?v=462fa256eb';
-import { activeRmsDb, attenuatedMixScale, audibleTinnitusGain, mixScale, mixTinnitus, tinnitusLoop } from './upload-tinnitus.mjs?v=462fa256eb';
-import { recordVideo, recordingFormat } from './video-export.mjs?v=462fa256eb';
-import { connectVideoPreview, isVideoFile } from './video-preview.mjs?v=462fa256eb';
+import { connectAudioExplainer } from './audio-explainer.mjs?v=da6151389b';
+import { CAMPAIGN_ASPECTS, recordCampaignAudioVideo, resolveCampaignTimeline } from './campaign-video.mjs?v=da6151389b';
+import { CUE_SAMPLE_RATE, cueSample, cueSeconds } from './cue.mjs?v=da6151389b';
+import { connectEarLevels, connectStereoEarOutput, unityEarGains } from './ear-levels.mjs?v=da6151389b';
+import { encodeWav, loadFilterIndex, renderPreview } from './filter-preview.mjs?v=da6151389b';
+import { attachSectionDrag, computePeaks } from './marker-scrubber.mjs?v=da6151389b';
+import { createDefaultStorySegments, mixMultiSectionBuffer, normaliseMultiSegments } from './multi-section.mjs?v=da6151389b';
+import { createCalibrationStage, getEffectTheme, getTinnitusCalibrationLinearBoost, onCalibrationChange } from './output-calibration.mjs?v=da6151389b';
+import { connectVolumeGuardrail } from './safe-listening.mjs?v=da6151389b';
+import { displayProfileName } from './studio-filters.mjs?v=da6151389b';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=da6151389b';
+import { mixSection, normaliseSection, scheduleSection, sectionLabel } from './upload-section.mjs?v=da6151389b';
+import { activeRmsDb, attenuatedMixScale, audibleTinnitusGain, mixScale, mixTinnitus, tinnitusLoop } from './upload-tinnitus.mjs?v=da6151389b';
+import { recordVideo, recordingFormat } from './video-export.mjs?v=da6151389b';
+import { connectVideoPreview, isVideoFile } from './video-preview.mjs?v=da6151389b';
 
 export { isVideoFile };
 

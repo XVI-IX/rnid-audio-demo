@@ -10,8 +10,8 @@ import {
   buildSafeMedicalResponse,
   cleanExplanationText,
   isMedicalAdviceQuery,
-} from './audio-explainer.mjs?v=462fa256eb';
-import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=462fa256eb';
+} from './audio-explainer.mjs?v=da6151389b';
+import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=da6151389b';
 
 const TECHNICAL_JARGON_REGEX = /\b(?:\d+(?:\.\d+)?\s*(?:k?Hz|hertz|dB|decibels?)|kHz|decibels?|hertz|filterbank|dBFS)\b/i;
 
@@ -434,8 +434,8 @@ export function answerEarPartQuestionInstant({
   if (/tinnitus|ring|hiss|quiet|silence|cover|coming\s*from/.test(lower)) {
     return `Tinnitus ringing or hiss does not come from outside air vibrating your outer ear or eardrum — which is why putting hands over your ears never blocks it. When inner-ear hair cells are fatigued or missing after loud sound, the auditory nerve and brain pathways turn up their own internal "gain" searching for the missing signal, creating phantom ringing or hiss that stands out sharpest once the room goes quiet.`;
   }
-  if (/bass|volume|turn.*up|loud|boom|drums\s*still\s*hit|cymbals\s*and\s*s\/t/.test(lower)) {
-    return `Loud gigs wear out the fragile hair cells near the entrance of the cochlea (which catch crisp cymbals and sharp s, f, and t word sounds) long before the flexible bass hair cells deep at the tip. Because your eardrum, tiny ear bones, and bass hair cells still respond at full strength, cranking headphone volume makes the bass boom uncomfortably without sharpening blurred words.`;
+  if (/bass|volume|turn.*up|loud|boom|drums\s*still\s*hit|cymbal|hi-hat|treble|sparkle|fade|dull|muffle/.test(lower)) {
+    return `Every sound wave entering the inner ear has to travel past the stiff entrance (base) of the cochlea first before reaching the flexible tip (apex). Because those front entrance hair cells are tuned to high notes — like shimmering cymbals, hi-hats, guitar pick attack, and crisp s, f, and t word edges — they take the heaviest mechanical stress at every gig and wear out first, while the deep bass hair cells at the protected tip keep firing at full strength.`;
   }
   if (/pub|bar|crowd|speech|voice|word|blur|mumble|nerve\s*stress/.test(lower)) {
     return `Vowels and background bar chatter sit in warmer, lower notes that still come through plenty loud, whereas telling words apart ("sat" vs "fat" vs "cat") depends on tiny, crisp consonant sounds picked up by the outer cochlear turn and carried by fast auditory-nerve fibres. When those sensors are tired or damaged, speech sounds loud enough to hear someone talking yet blurs into surrounding pub noise.`;
@@ -450,10 +450,10 @@ export function answerEarPartQuestionInstant({
     return `Three habits protect ${base.partTitle} without spoiling a night out: slip in filtered musicians’ earplugs so music stays clear at a gentler level, step a couple of metres back from main speaker stacks, and take short 5-minute chill-out breaks so your inner-ear hair cells can catch their breath.`;
   }
   if (/bone|smallest|drum|snail/.test(lower)) {
-    return `${base.partTitle} (${base.partLatin}): ${base.roleSummary}\n\nUnder ${base.effectLabel}, ${base.reactionText.split('\n\n')[0]}`;
+    return buildDeepDivePhysiologySummary(partId, effectKey, tinnitus);
   }
 
-  return `Looking at ${base.partTitle} under ${base.effectLabel}: ${base.reactionText}\n\nRole in healthy hearing: ${base.roleSummary}`;
+  return buildDeepDivePhysiologySummary(partId, effectKey, tinnitus);
 }
 
 const DEEP_DIVE_MECHANISMS = Object.freeze({

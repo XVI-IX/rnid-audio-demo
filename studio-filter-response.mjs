@@ -1,5 +1,5 @@
-import { displayProfileName } from './studio-filters.mjs?v=462fa256eb';
-import { getTheme, onThemeChange } from './theme.mjs?v=462fa256eb';
+import { displayProfileName } from './studio-filters.mjs?v=da6151389b';
+import { getTheme, onThemeChange } from './theme.mjs?v=da6151389b';
 
 const bandRows = [125, 500, 1000, 2000, 4000, 8000];
 const chartEnd = 16000;

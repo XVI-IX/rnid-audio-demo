@@ -7,7 +7,7 @@ import {
   generateEarPartAiResponse,
   getInstantEarPartExplanation,
   getPartStarterQuestions,
-} from './ear-anatomy-ai.mjs?v=462fa256eb';
+} from './ear-anatomy-ai.mjs?v=da6151389b';
 import {
   ANATOMY_PARTS,
   ANATOMY_PART_BY_ID,
@@ -16,10 +16,10 @@ import {
   buildSpatialLabFloor,
   createStudioEnvironmentTexture,
   normalisePartId,
-} from './ear-anatomy-geometry.mjs?v=462fa256eb';
-import { getEffectTheme } from './output-calibration.mjs?v=462fa256eb';
-import { getTheme, onThemeChange } from './theme.mjs?v=462fa256eb';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=462fa256eb';
+} from './ear-anatomy-geometry.mjs?v=da6151389b';
+import { getEffectTheme } from './output-calibration.mjs?v=da6151389b';
+import { getTheme, onThemeChange } from './theme.mjs?v=da6151389b';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=da6151389b';
 
 export const ANATOMY_IMPACT_GUIDES = Object.freeze({
   original: {
@@ -518,6 +518,7 @@ export function connectEar3DStage({
   };
 
   let activeAiAbort = null;
+  let activeCustomTurn = null;
   let focusCameraCallback = null;
   let replayIntroSpinCallback = null;
   let synthCtx = null;
@@ -846,29 +847,29 @@ export function connectEar3DStage({
   }
 
   function appendAnatomyChatTurn(userPrompt, botReply) {
-    if (!aiThreadEl) return;
-    const uBub = document.createElement('div');
-    uBub.className = 'chat-bubble user ear-ai-turn';
-    uBub.textContent = userPrompt;
-    const bBub = document.createElement('div');
-    bBub.className = 'chat-bubble bot ear-ai-turn';
-    bBub.textContent = botReply;
-
-    if (aiLiveReplyEl && aiLiveReplyEl.parentElement === aiThreadEl) {
-      aiThreadEl.insertBefore(uBub, aiLiveReplyEl);
-      aiThreadEl.insertBefore(bBub, aiLiveReplyEl);
-    } else {
-      aiThreadEl.append(uBub, bBub);
+    const normEffect = normaliseAnatomyEffectKey(state.effectKey);
+    const cleanPart = normalisePartId(state.focusPart);
+    activeCustomTurn = {
+      prompt: userPrompt,
+      text: botReply,
+      key: `${cleanPart}|${normEffect}|${state.tinnitus}`,
+    };
+    if (aiReactionPillEl && userPrompt) {
+      aiReactionPillEl.textContent = userPrompt;
     }
-
-    const turns = aiThreadEl.querySelectorAll('.ear-ai-turn');
-    while (turns.length > 8) {
-      turns[0]?.remove();
-      turns[1]?.remove();
-      break;
+    if (calloutEl) {
+      calloutEl.hidden = false;
+      calloutEl.textContent = botReply;
     }
-    scrollAiContainerTo(uBub);
-    return { uBub, bBub };
+    if (aiThreadEl) {
+      for (const old of aiThreadEl.querySelectorAll('.ear-ai-turn')) {
+        old.remove();
+      }
+    }
+    if (aiScrollEl) {
+      aiScrollEl.scrollTop = 0;
+    }
+    return { uBub: aiReactionPillEl, bBub: calloutEl };
   }
 
   const isMobileViewport = () => Boolean(
@@ -924,7 +925,7 @@ export function connectEar3DStage({
     const llmClient = getWebLlmClient?.();
     ensureLlmSubscription();
 
-    const displayPrompt = trimmedQ || `AI Deep-dive: ${partMeta.title}`;
+    const displayPrompt = trimmedQ ? `Q: ${trimmedQ}` : `AI Deep-Dive · ${partMeta.title}`;
     const instantReply = trimmedQ
       ? answerEarPartQuestionInstant({
           partId: state.focusPart,
@@ -934,18 +935,45 @@ export function connectEar3DStage({
         })
       : buildDeepDivePhysiologySummary(state.focusPart, normEffect, state.tinnitus);
 
-    // Immediately render the question + verified physiological deep-dive/answer in the chat thread
-    // so the user gets an instant response without waiting on model downloads.
+    // Immediately render the question header + verified physiological deep-dive/answer
+    // right in the primary callout box at the top of the card with zero 0% loading hang.
     if (aiLiveReplyEl) {
       aiLiveReplyEl.hidden = true;
       delete aiLiveReplyEl.dataset.streaming;
     }
-    const turnEls = appendAnatomyChatTurn(displayPrompt, instantReply);
-    const targetBotBubble = turnEls?.bBub || aiLiveReplyEl;
+    if (aiProgressWrapEl) {
+      aiProgressWrapEl.hidden = true;
+    }
+    const turnEls = appendAnatomyChatTurn(displayPrompt, '');
+    const targetBotBubble = turnEls?.bBub || calloutEl || aiLiveReplyEl;
 
-    const allowLocalModel = Boolean(!isMobileViewport() && llmClient?.isSupported?.() && (forceModel || llmClient?.getLoadedModel?.()));
-    if (!allowLocalModel) {
+    const alreadyLoadedModel = Boolean(!isMobileViewport() && llmClient?.isSupported?.() && llmClient?.getLoadedModel?.());
+    if (!alreadyLoadedModel) {
+      if (aiStatusBadgeEl) aiStatusBadgeEl.textContent = 'AI Ear Guide · Answering…';
+      if (targetBotBubble) {
+        targetBotBubble.dataset.streaming = 'true';
+        const words = instantReply.split(' ');
+        const step = Math.max(3, Math.ceil(words.length / 14));
+        for (let i = step; i < words.length; i += step) {
+          if (activeAiAbort !== controller) return;
+          const partialText = words.slice(0, i).join(' ');
+          if (activeCustomTurn) activeCustomTurn.text = partialText;
+          targetBotBubble.textContent = partialText;
+          await new Promise((r) => setTimeout(r, 22));
+        }
+        if (activeAiAbort !== controller) return;
+        if (activeCustomTurn) activeCustomTurn.text = instantReply;
+        targetBotBubble.textContent = instantReply;
+        delete targetBotBubble.dataset.streaming;
+      }
+      if (aiStatusBadgeEl) aiStatusBadgeEl.textContent = 'AI Ear Guide · Ready';
+      if (activeAiAbort === controller) activeAiAbort = null;
       return;
+    }
+
+    if (activeCustomTurn) activeCustomTurn.text = instantReply;
+    if (targetBotBubble) {
+      targetBotBubble.textContent = instantReply;
     }
 
     try {
@@ -960,15 +988,18 @@ export function connectEar3DStage({
         onToken: (partial) => {
           if (activeAiAbort !== controller || !targetBotBubble) return;
           if (partial && partial.trim().length > 20) {
+            if (activeCustomTurn) activeCustomTurn.text = partial;
             targetBotBubble.textContent = partial;
           }
         },
       });
       if (activeAiAbort !== controller || res?.aborted) return;
       if (targetBotBubble && res?.text) {
+        if (activeCustomTurn) activeCustomTurn.text = res.text;
         targetBotBubble.textContent = res.text;
       }
     } catch {
+      if (activeCustomTurn) activeCustomTurn.text = instantReply;
       if (targetBotBubble) {
         targetBotBubble.textContent = instantReply;
       }
@@ -991,18 +1022,23 @@ export function connectEar3DStage({
       badgeEl.style.setProperty('--badge-accent', theme.color);
     }
 
+    const currentTurnKey = `${cleanPart}|${normEffect}|${state.tinnitus}`;
+    if (clearExtraTurns || (activeCustomTurn && activeCustomTurn.key !== currentTurnKey)) {
+      activeCustomTurn = null;
+    }
+
     if (aiPartKickerEl) {
       aiPartKickerEl.textContent = `${aiInfo.partIndex} · ${aiInfo.partRegion}`;
     }
     if (aiPartTitleEl) aiPartTitleEl.textContent = aiInfo.partTitle;
     if (aiPartLatinEl) aiPartLatinEl.textContent = aiInfo.partLatin;
     if (aiReactionPillEl) {
-      aiReactionPillEl.textContent = customStrumNote || aiInfo.statusBadge;
+      aiReactionPillEl.textContent = customStrumNote || activeCustomTurn?.prompt || aiInfo.statusBadge;
       aiReactionPillEl.style.setProperty('--pill-accent', theme.color);
     }
 
     if (calloutEl) {
-      calloutEl.textContent = `${aiInfo.roleSummary}\n\n${aiInfo.reactionText}`;
+      calloutEl.textContent = activeCustomTurn?.text || `${aiInfo.roleSummary}\n\n${aiInfo.reactionText}`;
     }
 
     if (inspectorEl) {
@@ -1015,10 +1051,12 @@ export function connectEar3DStage({
 
     if (clearExtraTurns && aiThreadEl) {
       for (const el of aiThreadEl.querySelectorAll('.ear-ai-turn')) el.remove();
+      if (calloutEl) calloutEl.hidden = false;
       if (aiLiveReplyEl) {
         aiLiveReplyEl.hidden = true;
         aiLiveReplyEl.textContent = '';
       }
+      if (aiScrollEl) aiScrollEl.scrollTop = 0;
     }
 
     if (playAudioBtn) {
@@ -1090,6 +1128,7 @@ export function connectEar3DStage({
 
   function selectEarPart(partId, { userTouched = false, hitPoint = null, hairMeta = null } = {}) {
     const clean = normalisePartId(partId);
+    const partChanged = state.focusPart !== clean;
     state.focusPart = clean;
     state.sceneMode = 'anatomy';
     if (userTouched && state.inspectorCollapsed) {
@@ -1107,17 +1146,11 @@ export function connectEar3DStage({
       customStrumNote = `Hair bundle #${hairMeta.hairSlot + 1} · ${regionDesc} — ${stateWord}`;
     }
 
-    syncHud({ clearExtraTurns: false, customStrumNote });
+    syncHud({ clearExtraTurns: partChanged, customStrumNote });
     focusCameraCallback?.(clean, hitPoint);
 
     if (userTouched) {
       playAnatomyTouchSound(clean, hairMeta || {});
-      const llmClient = getWebLlmClient?.();
-      if (llmClient?.getLoadedModel?.()) {
-        void askAiAboutCurrentPart('', false);
-      } else if (aiLiveReplyEl) {
-        aiLiveReplyEl.hidden = true;
-      }
     }
   }
 

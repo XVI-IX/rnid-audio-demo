@@ -1,6 +1,21 @@
-import { WebWorkerMLCEngineHandler } from 'https://esm.run/@mlc-ai/web-llm';
+const pendingMessages = [];
+let handler = null;
 
-const handler = new WebWorkerMLCEngineHandler();
 self.onmessage = (msg) => {
-  handler.onmessage(msg);
+  if (handler) {
+    handler.onmessage(msg);
+  } else {
+    pendingMessages.push(msg);
+  }
 };
+
+import('https://esm.run/@mlc-ai/web-llm')
+  .then(({ WebWorkerMLCEngineHandler }) => {
+    handler = new WebWorkerMLCEngineHandler();
+    while (pendingMessages.length > 0) {
+      handler.onmessage(pendingMessages.shift());
+    }
+  })
+  .catch((err) => {
+    self.postMessage({ kind: 'initError', error: String(err?.message || err) });
+  });

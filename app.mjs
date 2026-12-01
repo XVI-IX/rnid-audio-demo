@@ -1,37 +1,37 @@
-import { getSharedWebLlmClient } from './audio-explainer.mjs?v=462fa256eb';
-import { connectAudiologistSandbox } from './audiologist-sandbox.mjs?v=462fa256eb';
-import { assembleComparisonZip } from './bundle.mjs?v=462fa256eb';
-import { connectConcertStage } from './concert-stage.mjs?v=462fa256eb';
-import { CUE_STEP_SAMPLES, cueManifest, cueSample, cueSeconds } from './cue.mjs?v=462fa256eb';
-import { connectEar3DStage } from './ear-3d-stage.mjs?v=462fa256eb';
-import { connectEarLevels, connectStereoEarOutput } from './ear-levels.mjs?v=462fa256eb';
-import { connectFreqBandSim } from './freq-band-sim.mjs?v=462fa256eb';
-import { connectHomeHearingGuide, connectStudioHearingGuide } from './hearing-guide.mjs?v=462fa256eb';
-import { connectHomeVideo } from './home-video.mjs?v=462fa256eb';
-import { connectHomeVideoEffects } from './home-video-effects.mjs?v=462fa256eb';
-import { connectListeningPreviews } from './listening-previews.mjs?v=462fa256eb';
-import { connectLiveMic } from './live-mic.mjs?v=462fa256eb';
-import { attachMarkerDrag } from './marker-scrubber.mjs?v=462fa256eb';
-import { MSBG_MAX_SECONDS, canRenderOnDevice, createMsbgClient } from './msbg-browser.mjs?v=462fa256eb';
-import { connectNIHLExamples } from './nihl-examples.mjs?v=462fa256eb';
+import { getSharedWebLlmClient } from './audio-explainer.mjs?v=da6151389b';
+import { connectAudiologistSandbox } from './audiologist-sandbox.mjs?v=da6151389b';
+import { assembleComparisonZip } from './bundle.mjs?v=da6151389b';
+import { connectConcertStage } from './concert-stage.mjs?v=da6151389b';
+import { CUE_STEP_SAMPLES, cueManifest, cueSample, cueSeconds } from './cue.mjs?v=da6151389b';
+import { connectEar3DStage } from './ear-3d-stage.mjs?v=da6151389b';
+import { connectEarLevels, connectStereoEarOutput } from './ear-levels.mjs?v=da6151389b';
+import { connectFreqBandSim } from './freq-band-sim.mjs?v=da6151389b';
+import { connectHomeHearingGuide, connectStudioHearingGuide } from './hearing-guide.mjs?v=da6151389b';
+import { connectHomeVideo } from './home-video.mjs?v=da6151389b';
+import { connectHomeVideoEffects } from './home-video-effects.mjs?v=da6151389b';
+import { connectListeningPreviews } from './listening-previews.mjs?v=da6151389b';
+import { connectLiveMic } from './live-mic.mjs?v=da6151389b';
+import { attachMarkerDrag } from './marker-scrubber.mjs?v=da6151389b';
+import { MSBG_MAX_SECONDS, canRenderOnDevice, createMsbgClient } from './msbg-browser.mjs?v=da6151389b';
+import { connectNIHLExamples } from './nihl-examples.mjs?v=da6151389b';
 import {
   connectCalibrationControls,
   createCalibrationStage,
   getTinnitusCalibrationLinearBoost,
   onCalibrationChange,
-} from './output-calibration.mjs?v=462fa256eb';
-import { connectVolumeGuardrail } from './safe-listening.mjs?v=462fa256eb';
-import { connectListeningShare, readListeningLink } from './share.mjs?v=462fa256eb';
-import { connectSpectrogram } from './spectrogram.mjs?v=462fa256eb';
-import { connectStoryJourney } from './story-journey.mjs?v=462fa256eb';
-import { connectStudioExplainer } from './studio-explainer.mjs?v=462fa256eb';
-import { connectStudioFilterResponse } from './studio-filter-response.mjs?v=462fa256eb';
-import { displayProfileName, updateStudioFilter } from './studio-filters.mjs?v=462fa256eb';
-import { connectThemeToggle, onThemeChange } from './theme.mjs?v=462fa256eb';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=462fa256eb';
-import { connectUploadPreview, isVideoFile } from './upload-preview.mjs?v=462fa256eb';
-import { activeRmsDb, audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=462fa256eb';
-import { connectViewNavigation } from './views.mjs?v=462fa256eb';
+} from './output-calibration.mjs?v=da6151389b';
+import { connectVolumeGuardrail } from './safe-listening.mjs?v=da6151389b';
+import { connectListeningShare, readListeningLink } from './share.mjs?v=da6151389b';
+import { connectSpectrogram } from './spectrogram.mjs?v=da6151389b';
+import { connectStoryJourney } from './story-journey.mjs?v=da6151389b';
+import { connectStudioExplainer } from './studio-explainer.mjs?v=da6151389b';
+import { connectStudioFilterResponse } from './studio-filter-response.mjs?v=da6151389b';
+import { displayProfileName, updateStudioFilter } from './studio-filters.mjs?v=da6151389b';
+import { connectThemeToggle, onThemeChange } from './theme.mjs?v=da6151389b';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=da6151389b';
+import { connectUploadPreview, isVideoFile } from './upload-preview.mjs?v=da6151389b';
+import { activeRmsDb, audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=da6151389b';
+import { connectViewNavigation } from './views.mjs?v=da6151389b';
 
 const demo = new URL('./demo/', import.meta.url);
 const collection = new URL('music/collection.json', demo);
