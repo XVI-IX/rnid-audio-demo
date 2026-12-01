@@ -10,8 +10,8 @@ import {
   buildSafeMedicalResponse,
   cleanExplanationText,
   isMedicalAdviceQuery,
-} from './audio-explainer.mjs?v=5a89f9911b';
-import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=5a89f9911b';
+} from './audio-explainer.mjs?v=2c5c7e7b59';
+import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=2c5c7e7b59';
 
 const TECHNICAL_JARGON_REGEX = /\b(?:\d+(?:\.\d+)?\s*(?:k?Hz|hertz|dB|decibels?)|kHz|decibels?|hertz|filterbank|dBFS)\b/i;
 
@@ -22,7 +22,7 @@ export const EFFECT_DISPLAY_LABELS = Object.freeze({
   severe_hf: 'Strong High-Pitch Hearing Loss',
   asymmetric: 'Uneven Hearing (One Ear Quieter)',
   foam_plugs: 'Cheap Foam Earplugs',
-  musician_plugs: 'Filtered Musicians’ Earplugs (−15 dB)',
+  musician_plugs: 'Filtered Musicians’ Earplugs (Even Volume Filter)',
 });
 
 // Rich, physiologically grounded plain-English reaction matrix: 8 parts × 7 states!
@@ -401,19 +401,43 @@ export function answerEarPartQuestionInstant({
   const base = getInstantEarPartExplanation(partId, effectKey, tinnitus);
   const lower = q.toLowerCase();
 
+  if (/locate|direction|front|behind|above|pinna|outer\s*ear.*voice/.test(lower)) {
+    return `The curved folds of your outer ear (the pinna and concha bowl) act like a personal acoustic satellite dish. As voices and instruments bounce off those ridges, they add tiny high-pitched tonal clues that tell your brain whether someone is speaking in front of you, behind you, or across a crowded bar.\n\nUnder ${base.effectLabel}, your outer ear still shapes those clues normally — yet if the inner ear’s crisp high-note hair cells are fatigued or worn down, your brain never receives those fine directional edges, making busy venues feel confusing.`;
+  }
+  if (/damage.*outer\s*ear|outer\s*ear.*damage|hurt.*pinna/.test(lower)) {
+    return `No — loud concert music does not damage the outer ear cartilage or skin at all. Sound waves sweep harmlessly past the pinna and down the ear canal; the actual wear and tear happens deep inside the fluid-filled cochlea, where microscopic hair cells get overworked by intense vibrations.`;
+  }
+  if (/why.*ear\s*canal.*speech|canal.*make.*gigs|megaphone|resonance/.test(lower)) {
+    return `Because of its 2.5 cm S-curved tube shape, the human ear canal naturally resonates and boosts the exact upper-mid and treble range where crisp speech consonants (s, f, t, k) and snare drums live. That natural acoustic boost is brilliant for everyday conversation, but at a loud gig without earplugs it concentrates extra sound pressure onto the exact cochlear turn that decodes clear words.`;
+  }
+  if (/where.*earplugs?\s*sit|sit.*inside.*canal|how.*insert/.test(lower)) {
+    return `In real life, an earplug seals gently inside the outer entrance of the ear canal (shown just outside the pinna in this 3D cutaway so you can see the incoming sound waves clearly). Sitting right at the canal entrance lets a filtered musicians’ plug calm intense sound waves before the ear canal’s natural resonance can amplify them onto your eardrum and inner ear.`;
+  }
+  if (/eardrum\s*or\s*inner\s*ear|stretched\s*eardrum|is\s*post-gig\s*muffling\s*caused/.test(lower)) {
+    return `Post-gig muffling and ringing are caused by overworked sensory hair cells inside the inner ear (the cochlea), not by a stretched or damaged eardrum. Your eardrum and middle-ear bones still vibrate at full strength on kick drums and basslines, while the exhausted inner-ear hair cells temporarily struggle to pass crisp vocals and cymbals to your brain.`;
+  }
+  if (/3\s*tiny\s*bones|three.*bones|pass\s*sound\s*inward|hammer|anvil|stirrup|ossicle/.test(lower)) {
+    return `Because the inner ear is filled with liquid rather than air, airborne sound waves would mostly bounce off it without help. The hammer (malleus), anvil (incus), and stirrup (stapes) form a microscopic mechanical lever bridge from the eardrum to the oval window, concentrating gentle air vibrations into clean fluid waves inside the cochlea.`;
+  }
+  if (/ear\s*muscles|reflex|block\s*a\s*whole\s*loud\s*concert/.test(lower)) {
+    return `A tiny middle-ear muscle (the stapedius) can briefly stiffen the stirrup bone when a sudden loud bang occurs. However, that reflex mainly dampens low-pitched rumble, takes a split second to react, and quickly fatigues during non-stop loud club or concert music — so it cannot shield your inner ear across a whole gig.`;
+  }
+  if (/balance\s*canals\s*attached|why.*balance|dizzy|vestibular|filled\s*with\s*fluid/.test(lower)) {
+    return `Your three semicircular balance loops and your snail-shaped cochlea are carved out of the exact same miniature bony labyrinth and share connected fluid chambers. The cochlea uses fluid waves to bend microscopic sound hair cells along its spiral, while the three orthogonal loops use fluid inertia to sense head rotation — which is why concert noise targets cochlear hearing clarity while leaving balance steady.`;
+  }
   if (/grow\s*back|regrow|permanent|recover|temporary|hangover/.test(lower)) {
     return `Inside the human cochlea, we are born with a fixed set of delicate sensory hair cells — unlike birds or reptiles, human inner-ear hair cells cannot regrow once they are destroyed. After a single loud night out ("hearing hangover"), bent hair-cell tips often recover with quiet rest, whereas repeated unprotected loud gigs wear them away for good.\n\nRight now under ${base.effectLabel}, ${base.reactionText.split('\n\n')[0]}`;
   }
-  if (/foam|musician|filter|plug/.test(lower)) {
+  if (/foam|musician|filter|plug|enjoying\s*live\s*music/.test(lower)) {
     return `Cheap foam plugs seal the ear with dense sponge that soaks up crisp vocal and cymbal detail while letting heavy bass rumble through, making live music sound dull and underwater. Filtered musicians’ earplugs use a tiny tuned acoustic channel inside a soft silicone seal so deep bass, warm vocals, and bright cymbals step down evenly together — keeping the band crystal clear while shielding your cochlear hair cells.`;
   }
-  if (/tinnitus|ring|hiss|quiet|silence|cover/.test(lower)) {
+  if (/tinnitus|ring|hiss|quiet|silence|cover|coming\s*from/.test(lower)) {
     return `Tinnitus ringing or hiss does not come from outside air vibrating your outer ear or eardrum — which is why putting hands over your ears never blocks it. When inner-ear hair cells are fatigued or missing after loud sound, the auditory nerve and brain pathways turn up their own internal "gain" searching for the missing signal, creating phantom ringing or hiss that stands out sharpest once the room goes quiet.`;
   }
-  if (/bass|volume|turn.*up|loud|boom/.test(lower)) {
+  if (/bass|volume|turn.*up|loud|boom|drums\s*still\s*hit|cymbals\s*and\s*s\/t/.test(lower)) {
     return `Loud gigs wear out the fragile hair cells near the entrance of the cochlea (which catch crisp cymbals and sharp s, f, and t word sounds) long before the flexible bass hair cells deep at the tip. Because your eardrum, tiny ear bones, and bass hair cells still respond at full strength, cranking headphone volume makes the bass boom uncomfortably without sharpening blurred words.`;
   }
-  if (/pub|bar|crowd|speech|voice|word|blur|mumble/.test(lower)) {
+  if (/pub|bar|crowd|speech|voice|word|blur|mumble|nerve\s*stress/.test(lower)) {
     return `Vowels and background bar chatter sit in warmer, lower notes that still come through plenty loud, whereas telling words apart ("sat" vs "fat" vs "cat") depends on tiny, crisp consonant sounds picked up by the outer cochlear turn and carried by fast auditory-nerve fibres. When those sensors are tired or damaged, speech sounds loud enough to hear someone talking yet blurs into surrounding pub noise.`;
   }
   if (/how\s*long|last|tomorrow|morning|sleep|rest|hours|days/.test(lower)) {
@@ -423,23 +447,36 @@ export function answerEarPartQuestionInstant({
     return `When you zoom into ${base.partTitle}, green/teal highlights show healthy, responsive sensors, warm amber marks temporarily fatigued hair cells after a loud gig, and coral-red marks permanently flattened hair cells in the classic noise-notch region. Along the auditory nerve, golden or violet pulses illustrate spontaneous internal tinnitus firing.`;
   }
   if (/safe|protect|gig|concert|festival|club|break|headphone|earbud/.test(lower)) {
-    return `Three habits protect ${base.partTitle} without spoiling a night out: slip in earplugs so music stays clear at a gentler level, step a couple of metres back from main speaker stacks, and take short 5-minute chill-out breaks so your inner-ear hair cells can catch their breath.`;
+    return `Three habits protect ${base.partTitle} without spoiling a night out: slip in filtered musicians’ earplugs so music stays clear at a gentler level, step a couple of metres back from main speaker stacks, and take short 5-minute chill-out breaks so your inner-ear hair cells can catch their breath.`;
   }
-  if (/bone|smallest|hammer|anvil|stirrup|drum|snail|fluid|balance|dizzy/.test(lower)) {
+  if (/bone|smallest|drum|snail/.test(lower)) {
     return `${base.partTitle} (${base.partLatin}): ${base.roleSummary}\n\nUnder ${base.effectLabel}, ${base.reactionText.split('\n\n')[0]}`;
   }
 
   return `Looking at ${base.partTitle} under ${base.effectLabel}: ${base.reactionText}\n\nRole in healthy hearing: ${base.roleSummary}`;
 }
 
+const DEEP_DIVE_MECHANISMS = Object.freeze({
+  pinna: 'The pinna’s spiral helix and concha bowl act as a passive directional filter: sound waves arriving from the front, side, or behind bounce off these cartilage folds with micro-delays that colour high notes and let your brain pinpoint a friend’s voice in 3D space.',
+  canal: 'Because the 2.5 cm S-curved ear canal is closed at one end by the eardrum, it acts like a natural organ pipe that amplifies crisp upper-mid speech and snare tones — explaining why loud concerts concentrate their heaviest physical energy onto the exact inner-ear zone that decodes clear words.',
+  earplug: 'Conventional foam plugs act like a heavy acoustic blanket that absorbs short, high-pitched sound waves far more than long bass waves. By contrast, a filtered musicians’ earplug pairs a tuned acoustic duct with a small resonating diaphragm so bass, vocals, and cymbals step down by the same gentle amount.',
+  eardrum: 'Only about a tenth of a millimetre thick, the cone-shaped tympanic membrane is woven from radial and circular collagen fibres so it can flex simultaneously to slow sub-bass waves and rapid cymbal transients without ringing on its own.',
+  ossicles: 'Suspended by tiny ligaments inside an air-filled cavity, the malleus, incus, and stapes multiply force while focusing vibrations from the wide eardrum onto the tiny oval window — overcoming the impedance barrier between outside air and cochlear fluid.',
+  vestibular: 'Carved into the temporal bone alongside the cochlea, the three semicircular canals and otolith organs share the same delicate membranous fluid system, illustrating how the entire hearing and balance apparatus fits inside a space the size of a blueberry.',
+  cochlea: 'Along the snail-shaped basilar membrane, outer hair cells act as living biological amplifiers that sharpen frequency tuning and boost quiet details by dozens of times, while inner hair cells convert those vibrations into electrical nerve signals.',
+  nerve: 'Around 30,000 spiral ganglion nerve fibres fire phase-locked electrical pulses with sub-millisecond precision. High-threshold ribbon synapses are among the first structures stressed by loud gigs, making speech-in-noise harder even before a standard chart changes.',
+});
+
 export function buildDeepDivePhysiologySummary(partId = 'cochlea', effectKey = 'original', tinnitus = 'off') {
-  const info = getInstantEarPartExplanation(partId, effectKey, tinnitus);
+  const cleanPart = normalisePartId(partId);
+  const info = getInstantEarPartExplanation(cleanPart, effectKey, tinnitus);
+  const mech = DEEP_DIVE_MECHANISMS[cleanPart] || DEEP_DIVE_MECHANISMS.cochlea;
   const protectTip = effectKey === 'musician_plugs'
     ? 'With filtered musicians’ earplugs in place, sound waves arrive evenly tamed so you hear every vocal and cymbal nuance without post-gig fatigue.'
     : effectKey === 'foam_plugs'
       ? 'Swapping cheap foam for filtered musicians’ earplugs keeps the same ear protection while restoring natural vocal and guitar sparkle.'
       : 'Filtered musicians’ earplugs and short quiet breaks at gigs shield delicate cochlear hair cells before temporary fatigue turns permanent.';
-  return `${info.partTitle} (${info.partLatin}) — Deep-Dive\n\nHow it works: ${info.roleSummary}\n\nWhat happens under ${info.effectLabel}: ${info.reactionText}\n\nTakeaway for live music: ${protectTip}`;
+  return `${info.partTitle} (${info.partLatin}) — Deep-Dive\n\nAcoustic & physiological mechanism: ${mech}\n\nWhat happens under ${info.effectLabel}: ${info.reactionText}\n\nTakeaway for live music: ${protectTip}`;
 }
 
 export function buildEarAnatomyAiPrompt({
@@ -521,20 +558,21 @@ export async function generateEarPartAiResponse({
         ? buildDeepDivePhysiologySummary(partId, effectKey, tinnitus)
         : getInstantEarPartExplanation(partId, effectKey, tinnitus).fullMessage);
 
-  const modelReady = Boolean(llmClient && llmClient.isSupported?.() && (useModel || llmClient.getLoadedModel?.()));
+  // Only route through the heavy WebLLM worker when a model is already loaded in memory
+  // (or in unit tests that pass a custom llmClient with getLoadedModel()), so clicking
+  // Ask, starter chips, or AI Deep-dive never hangs waiting for a 900 MB network download!
+  const modelReady = Boolean(llmClient && llmClient.isSupported?.() && llmClient.getLoadedModel?.());
   if (!modelReady) {
     onToken?.(instantFallback);
     return { text: instantFallback, source: 'instant_physiology' };
   }
 
   const prompt = buildEarAnatomyAiPrompt({ partId, effectKey, tinnitus, userQuestion });
-  // Ensure the shared WebLLM worker engine is loaded (joins existing load if already cached)
-  await llmClient.preload();
-  if (signal?.aborted) return { text: '', source: 'aborted', aborted: true };
-
   // Use custom low-temperature chat stream if exposed, else route via client fallback
   let streamedRaw = '';
   try {
+    await llmClient.preload?.();
+    if (signal?.aborted) return { text: '', source: 'aborted', aborted: true };
     const res = await llmClient.generateCustomAnatomy?.({
       messages: prompt.messages,
       signal,

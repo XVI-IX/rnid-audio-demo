@@ -924,9 +924,30 @@ export function createWebLlmExplainerClient({
   let activeWorker = null;
   let inFlightLoad = null;
   let inFlightModelId = null;
+  let lastProgress = 0;
+  let lastProgressText = '';
   const progressListeners = new Set();
+  const statusListeners = new Set();
+
+  function emitStatus() {
+    const snapshot = {
+      loading: Boolean(inFlightLoad),
+      progress: lastProgress,
+      progressText: lastProgressText,
+      loadedModel: loadedModelId,
+    };
+    for (const listener of statusListeners) {
+      try {
+        listener(snapshot);
+      } catch {
+        // Ignore UI listener errors
+      }
+    }
+  }
 
   function emitProgress(payload) {
+    lastProgress = typeof payload?.progress === 'number' ? payload.progress : 0;
+    lastProgressText = payload?.text || '';
     for (const listener of progressListeners) {
       try {
         listener(payload);
@@ -934,6 +955,23 @@ export function createWebLlmExplainerClient({
         // Ignore UI listener errors
       }
     }
+    emitStatus();
+  }
+
+  function subscribe(listener) {
+    if (typeof listener !== 'function') return () => {};
+    statusListeners.add(listener);
+    try {
+      listener({
+        loading: Boolean(inFlightLoad),
+        progress: lastProgress,
+        progressText: lastProgressText,
+        loadedModel: loadedModelId,
+      });
+    } catch {
+      // Ignore initial listener error
+    }
+    return () => statusListeners.delete(listener);
   }
 
   async function ensureEngine(modelId = WEBLLM_MODELS[0].id, onProgress) {
@@ -997,6 +1035,7 @@ export function createWebLlmExplainerClient({
 
       inFlightModelId = modelId;
       inFlightLoad = loadTask;
+      emitStatus();
       try {
         return await loadTask;
       } finally {
@@ -1004,6 +1043,7 @@ export function createWebLlmExplainerClient({
           inFlightLoad = null;
           inFlightModelId = null;
         }
+        emitStatus();
       }
     } finally {
       if (onProgress) progressListeners.delete(onProgress);
@@ -1177,6 +1217,7 @@ export function createWebLlmExplainerClient({
   return {
     isSupported: () => hasWebGpuSupport(navigatorObj),
     getLoadedModel: () => loadedModelId,
+    subscribe,
     preload,
     generateExplanation,
     generateCustomAnatomy,

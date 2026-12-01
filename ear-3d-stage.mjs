@@ -6,7 +6,7 @@ import {
   generateEarPartAiResponse,
   getInstantEarPartExplanation,
   getPartStarterQuestions,
-} from './ear-anatomy-ai.mjs?v=5a89f9911b';
+} from './ear-anatomy-ai.mjs?v=2c5c7e7b59';
 import {
   ANATOMY_PARTS,
   ANATOMY_PART_BY_ID,
@@ -15,10 +15,10 @@ import {
   buildSpatialLabFloor,
   createStudioEnvironmentTexture,
   normalisePartId,
-} from './ear-anatomy-geometry.mjs?v=5a89f9911b';
-import { getEffectTheme } from './output-calibration.mjs?v=5a89f9911b';
-import { getTheme, onThemeChange } from './theme.mjs?v=5a89f9911b';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=5a89f9911b';
+} from './ear-anatomy-geometry.mjs?v=2c5c7e7b59';
+import { getEffectTheme } from './output-calibration.mjs?v=2c5c7e7b59';
+import { getTheme, onThemeChange } from './theme.mjs?v=2c5c7e7b59';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=2c5c7e7b59';
 
 export const ANATOMY_IMPACT_GUIDES = Object.freeze({
   original: {
@@ -826,6 +826,24 @@ export function connectEar3DStage({
     }
   }
 
+  function scrollAiContainerTo(targetEl) {
+    if (!aiScrollEl) return;
+    if (targetEl && typeof targetEl.getBoundingClientRect === 'function' && typeof aiScrollEl.getBoundingClientRect === 'function') {
+      const scrollRect = aiScrollEl.getBoundingClientRect();
+      const targetRect = targetEl.getBoundingClientRect();
+      if (scrollRect.height > 0 && targetRect.height > 0) {
+        const nextTop = Math.max(0, aiScrollEl.scrollTop + (targetRect.top - scrollRect.top) - 6);
+        if (typeof aiScrollEl.scrollTo === 'function') {
+          aiScrollEl.scrollTo({ top: nextTop, behavior: 'smooth' });
+        } else {
+          aiScrollEl.scrollTop = nextTop;
+        }
+        return;
+      }
+    }
+    aiScrollEl.scrollTop = aiScrollEl.scrollHeight;
+  }
+
   function appendAnatomyChatTurn(userPrompt, botReply) {
     if (!aiThreadEl) return;
     const uBub = document.createElement('div');
@@ -848,8 +866,7 @@ export function connectEar3DStage({
       turns[1]?.remove();
       break;
     }
-    aiThreadEl.scrollTop = aiThreadEl.scrollHeight;
-    if (aiScrollEl) aiScrollEl.scrollTop = aiScrollEl.scrollHeight;
+    scrollAiContainerTo(uBub);
   }
 
   const isMobileViewport = () => Boolean(
@@ -903,8 +920,9 @@ export function connectEar3DStage({
     const partMeta = ANATOMY_PART_BY_ID[normalisePartId(state.focusPart)];
     const llmClient = getWebLlmClient?.();
     ensureLlmSubscription();
-    // Avoid 900 MB WebGPU downloads on mobile browsers — use fast, verified physiology deep-dive on mobile!
-    const allowLocalModel = Boolean(!isMobileViewport() && llmClient?.isSupported?.() && (forceModel || llmClient?.getLoadedModel?.()));
+    // Use local WebLLM only when a model is already loaded in memory; otherwise respond immediately
+    // with our verified physiological Q&A and Deep-Dive engine (with zero 900 MB download hang!).
+    const allowLocalModel = Boolean(!isMobileViewport() && llmClient?.isSupported?.() && llmClient?.getLoadedModel?.());
 
     if (userQuestion && !allowLocalModel) {
       const instantAnswer = answerEarPartQuestionInstant({
@@ -938,8 +956,6 @@ export function connectEar3DStage({
           if (activeAiAbort !== controller || !aiLiveReplyEl) return;
           aiLiveReplyEl.hidden = false;
           aiLiveReplyEl.textContent = partial;
-          if (aiThreadEl) aiThreadEl.scrollTop = aiThreadEl.scrollHeight;
-          if (aiScrollEl) aiScrollEl.scrollTop = aiScrollEl.scrollHeight;
         },
       });
       if (activeAiAbort !== controller || res?.aborted) return;
@@ -951,7 +967,24 @@ export function connectEar3DStage({
         } else {
           aiLiveReplyEl.hidden = false;
           aiLiveReplyEl.textContent = res.text;
-          if (aiScrollEl) aiScrollEl.scrollTop = aiScrollEl.scrollHeight;
+          scrollAiContainerTo(aiLiveReplyEl);
+        }
+      }
+    } catch {
+      if (activeAiAbort === controller && aiLiveReplyEl) {
+        delete aiLiveReplyEl.dataset.streaming;
+        const fallback = answerEarPartQuestionInstant({
+          partId: state.focusPart,
+          effectKey: normEffect,
+          tinnitus: state.tinnitus,
+          question: userQuestion,
+        });
+        if (userQuestion) {
+          aiLiveReplyEl.hidden = true;
+          appendAnatomyChatTurn(userQuestion, fallback);
+        } else {
+          aiLiveReplyEl.hidden = false;
+          aiLiveReplyEl.textContent = fallback;
         }
       }
     } finally {

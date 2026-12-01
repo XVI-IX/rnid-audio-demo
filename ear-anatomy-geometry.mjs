@@ -46,7 +46,7 @@ export const ANATOMY_PARTS = Object.freeze([
     region: 'Outside ear',
     shortLabel: 'Earplug',
     title: 'Earplug Filter Zone',
-    latin: 'External acoustic filter · Foam vs −15 dB filter',
+    latin: 'External acoustic filter · Foam vs musicians’ filter',
     icon: '03',
     accent: '#0d9488',
     explodeOffset: [-2.25, 0.0, 0.0],

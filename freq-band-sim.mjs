@@ -1,6 +1,6 @@
-import { createCrowdAmbienceBuffer, crowdPercentToGain } from './crowd-ambience.mjs?v=5a89f9911b';
-import { createBandPlayback } from './freq-band-audio.mjs?v=5a89f9911b';
-import { createCalibrationStage } from './output-calibration.mjs?v=5a89f9911b';
+import { createCrowdAmbienceBuffer, crowdPercentToGain } from './crowd-ambience.mjs?v=2c5c7e7b59';
+import { createBandPlayback } from './freq-band-audio.mjs?v=2c5c7e7b59';
+import { createCalibrationStage } from './output-calibration.mjs?v=2c5c7e7b59';
 
 export const BAND_LOOP_SOURCES = Object.freeze([
   {
