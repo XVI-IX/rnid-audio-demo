@@ -1,5 +1,5 @@
-import { assembleComparisonZip } from './bundle.mjs?v=da6151389b';
-import { connectNIHLAudiogram } from './nihl-audiogram.mjs?v=da6151389b';
+import { assembleComparisonZip } from './bundle.mjs?v=5b4deaa6d1';
+import { connectNIHLAudiogram } from './nihl-audiogram.mjs?v=5b4deaa6d1';
 
 const media = new URL('./demo/nihl/', import.meta.url);
 const frequencies = new Intl.NumberFormat('en-GB');

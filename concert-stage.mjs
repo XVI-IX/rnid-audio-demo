@@ -3,21 +3,21 @@
 // + 6 telescoping linear-phase FIR convolution kernels (exact bit-accurate sum at 0 dB!),
 // isolating true 340 Hz–7.5 kHz center vocals (body vs sibilant consonants) with smooth musical crossfades.
 
-import { buildConcert3DScene } from './concert-3d-scene.mjs?v=da6151389b';
+import { buildConcert3DScene } from './concert-3d-scene.mjs?v=5b4deaa6d1';
 import {
   createCrowdAmbienceBuffer,
   createCrowdCheeringBuffer,
   crowdPercentToGain,
-} from './crowd-ambience.mjs?v=da6151389b';
-import { createBandKernels } from './freq-band-audio.mjs?v=da6151389b';
+} from './crowd-ambience.mjs?v=5b4deaa6d1';
+import { createBandKernels } from './freq-band-audio.mjs?v=5b4deaa6d1';
 import {
   createCalibrationStage,
   getTinnitusCalibrationLinearBoost,
   onCalibrationChange,
-} from './output-calibration.mjs?v=da6151389b';
-import { getTheme, onThemeChange } from './theme.mjs?v=da6151389b';
-import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=da6151389b';
-import { audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=da6151389b';
+} from './output-calibration.mjs?v=5b4deaa6d1';
+import { getTheme, onThemeChange } from './theme.mjs?v=5b4deaa6d1';
+import { confirmRingingPlayback } from './tinnitus-warning.mjs?v=5b4deaa6d1';
+import { audibleTinnitusGain, tinnitusLoop } from './upload-tinnitus.mjs?v=5b4deaa6d1';
 
 export const CONCERT_SONGS = Object.freeze([
   {

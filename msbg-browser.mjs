@@ -1,7 +1,7 @@
 // On-device Cambridge MSBG renderer coordinator for "Your audio".
 // Decodes audio at 44,100 Hz via OfflineAudioContext, runs msbg-worker.mjs, and packs a 24-bit ZIP.
 
-import { deinterleave, encodeWav, zipStore } from './bundle.mjs?v=da6151389b';
+import { deinterleave, encodeWav, zipStore } from './bundle.mjs?v=5b4deaa6d1';
 
 export const MSBG_SAMPLE_RATE = 44100;
 export const MSBG_MIN_SECONDS = 1;

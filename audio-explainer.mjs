@@ -914,6 +914,42 @@ export function hasWebGpuSupport(navigatorObj = globalThis.navigator) {
   return Boolean(navigatorObj && typeof navigatorObj === 'object' && 'gpu' in navigatorObj && navigatorObj.gpu);
 }
 
+function installHuggingFaceCacheAddPatch() {
+  if (typeof Cache === 'undefined' || !Cache.prototype || Cache.prototype.__rnidPatched) return;
+  const nativeAdd = Cache.prototype.add;
+  Cache.prototype.add = async function patchedCacheAdd(request) {
+    const fetchAndPut = async () => {
+      const url = typeof request === 'string' ? request : request?.url;
+      const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} fetching ${url}`);
+      }
+      const buf = await res.arrayBuffer();
+      await this.put(
+        request,
+        new Response(buf, {
+          status: 200,
+          headers: {
+            'Content-Type': res.headers.get('Content-Type') || 'application/octet-stream',
+            'Content-Length': String(buf.byteLength),
+          },
+        }),
+      );
+      return undefined;
+    };
+    try {
+      const url = typeof request === 'string' ? request : request?.url;
+      if (url && /huggingface\.co|hf\.co|githubusercontent\.com/i.test(url)) {
+        return await fetchAndPut();
+      }
+      return await nativeAdd.call(this, request);
+    } catch {
+      return await fetchAndPut();
+    }
+  };
+  Cache.prototype.__rnidPatched = true;
+}
+
 export function createWebLlmExplainerClient({
   loadWebLlm = () => import('https://esm.run/@mlc-ai/web-llm'),
   workerFactory = () => new Worker(new URL('./webllm-worker.mjs', import.meta.url), { type: 'module' }),
@@ -975,6 +1011,7 @@ export function createWebLlmExplainerClient({
   }
 
   async function ensureEngine(modelId = WEBLLM_MODELS[0].id, onProgress) {
+    installHuggingFaceCacheAddPatch();
     if (!hasWebGpuSupport(navigatorObj)) {
       const error = new Error('WebGPU is unavailable in this browser. Try Chrome or Edge 113+ or Safari 18+ for local AI inference.');
       error.code = 'WEBGPU_UNAVAILABLE';
@@ -1191,7 +1228,7 @@ export function createWebLlmExplainerClient({
         const delta = chunk?.choices?.[0]?.delta?.content ?? '';
         if (delta) {
           rawText += delta;
-          if (TECHNICAL_JARGON_REGEX.test(rawText) || MEDICAL_CLAIM_REGEX.test(rawText)) {
+          if (MEDICAL_CLAIM_REGEX.test(rawText)) {
             void activeEngine.interruptGenerate?.();
             return { text: '', aborted: false, invalid: true };
           }

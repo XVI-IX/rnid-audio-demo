@@ -10,8 +10,8 @@ import {
   buildSafeMedicalResponse,
   cleanExplanationText,
   isMedicalAdviceQuery,
-} from './audio-explainer.mjs?v=da6151389b';
-import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=da6151389b';
+} from './audio-explainer.mjs?v=5b4deaa6d1';
+import { ANATOMY_PART_BY_ID, normalisePartId } from './ear-anatomy-geometry.mjs?v=5b4deaa6d1';
 
 const TECHNICAL_JARGON_REGEX = /\b(?:\d+(?:\.\d+)?\s*(?:k?Hz|hertz|dB|decibels?)|kHz|decibels?|hertz|filterbank|dBFS)\b/i;
 
@@ -518,6 +518,22 @@ export function buildEarAnatomyAiPrompt({
   };
 }
 
+export function sanitizeAnatomyLlmText(rawText = '') {
+  let text = cleanExplanationText(rawText)
+    .replace(/^\s*[-*•]\s+/gm, '')
+    .replace(/\b\d+(?:\.\d+)?\s*kHz\b/gi, 'high-pitched notes')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:Hz|hertz)\b/gi, 'musical tones')
+    .replace(/[−-]?\d+(?:\.\d+)?\s*(?:dB|decibels?)\b/gi, 'gentle volume')
+    .replace(/\b(?:kHz|Hz|hertz)\b/gi, 'pitch')
+    .replace(/\b(?:dB|decibels?|dBFS)\b/gi, 'volume')
+    .replace(/\bfilterbank\b/gi, 'inner-ear filter')
+    .trim();
+  if (text && !/[.!?]["')\]]*$/.test(text)) {
+    text = `${text}.`;
+  }
+  return text;
+}
+
 export function validateAnatomyAiOutput(rawText = '') {
   const cleaned = cleanExplanationText(rawText);
   if (!cleaned) return { valid: false, reason: 'empty', cleaned };
@@ -531,7 +547,7 @@ export function validateAnatomyAiOutput(rawText = '') {
     return { valid: false, reason: 'bullet_list', cleaned };
   }
   const words = cleaned.split(/\s+/).filter(Boolean);
-  if (words.length < 30) return { valid: false, reason: 'too_short', cleaned };
+  if (words.length < 12) return { valid: false, reason: 'too_short', cleaned };
   if (!/[.!?]["')\]]*$/.test(cleaned)) return { valid: false, reason: 'incomplete', cleaned };
   return { valid: true, reason: 'ok', cleaned };
 }
@@ -575,20 +591,24 @@ export async function generateEarPartAiResponse({
       signal,
       onToken: (partial) => {
         streamedRaw = partial;
-        const cleanedPartial = cleanExplanationText(partial);
-        if (cleanedPartial && !TECHNICAL_JARGON_REGEX.test(partial) && !MEDICAL_CLAIM_REGEX.test(partial)) {
-          onToken?.(cleanedPartial);
+        if (!MEDICAL_CLAIM_REGEX.test(partial)) {
+          const cleanedPartial = sanitizeAnatomyLlmText(partial);
+          if (cleanedPartial) {
+            onToken?.(cleanedPartial);
+          }
         }
       },
     });
     if (res?.aborted || signal?.aborted) {
-      return { text: cleanExplanationText(streamedRaw), source: 'aborted', aborted: true };
+      return { text: sanitizeAnatomyLlmText(streamedRaw), source: 'aborted', aborted: true };
     }
-    if (res?.text) {
-      const v = validateAnatomyAiOutput(res.text);
-      if (v.valid) {
-        onToken?.(v.cleaned);
-        return { text: v.cleaned, source: 'webllm' };
+    const candidateRaw = res?.text || streamedRaw;
+    if (candidateRaw && !MEDICAL_CLAIM_REGEX.test(candidateRaw)) {
+      const sanitized = sanitizeAnatomyLlmText(candidateRaw);
+      const v = validateAnatomyAiOutput(sanitized);
+      if (v.valid || sanitized.split(/\s+/).filter(Boolean).length >= 8) {
+        onToken?.(sanitized);
+        return { text: sanitized, source: 'webllm' };
       }
     }
   } catch {
